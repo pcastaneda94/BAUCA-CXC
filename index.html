@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bauca — CXC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{--bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:#e0ddd4;--border2:#ccc9be;--text:#1a1916;--text2:#6b6860;--text3:#9c9a93;--green:#2d6a4f;--green-bg:#d8f3dc;--amber:#7b5e1a;--amber-bg:#fff3cd;--red:#922b21;--red-bg:#fde8e8;--blue:#1a4e6b;--blue-bg:#e3f0f8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.5;overflow-x:hidden}
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:210px;background:var(--text);color:#fff;display:flex;flex-direction:column;z-index:100}
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar-logo .name{font-size:15px;font-weight:600;letter-spacing:-.3px}
+.sidebar-logo .sub{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+.nav{padding:12px 0;flex:1;overflow-y:auto}
+.nav-group{font-size:9px;color:rgba(255,255,255,.25);letter-spacing:1.2px;text-transform:uppercase;padding:10px 20px 4px;margin-top:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 20px;cursor:pointer;font-size:12px;color:rgba(255,255,255,.55);border-left:2px solid transparent;transition:all .15s}
+.nav-item:hover{color:rgba(255,255,255,.9);background:rgba(255,255,255,.05)}
+.nav-item.active{color:#fff;border-left-color:#fff;background:rgba(255,255,255,.08)}
+.nav-icon{width:14px;height:14px;opacity:.7;flex-shrink:0}
+.sidebar-bottom{padding:12px 20px;border-top:1px solid rgba(255,255,255,.1);font-size:10px;color:rgba(255,255,255,.3)}
+.main{margin-left:210px;min-height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:14px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.semana-badge{font-size:11px;font-family:'IBM Plex Mono',monospace;background:var(--surface2);border:1px solid var(--border);padding:3px 10px;border-radius:3px;color:var(--text2)}
+.content{padding:22px 24px}
+.btn{padding:6px 12px;font-size:12px;font-family:inherit;border:1px solid var(--border2);border-radius:4px;background:var(--surface);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn-dark{background:var(--text);color:#fff;border-color:var(--text)}
+.btn-dark:hover{background:#333}
+.btn-sm{padding:4px 9px;font-size:11px}
+.btn-green{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:13px 15px}
+.metric-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+.metric-value{font-size:20px;font-weight:500;font-family:'IBM Plex Mono',monospace;line-height:1}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.metric-red .metric-value{color:var(--red)}
+.metric-green .metric-value{color:var(--green)}
+.metric-blue .metric-value{color:var(--blue)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:15px 17px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;font-weight:500;color:var(--text3);text-align:left;padding:6px 9px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+td{padding:7px 9px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.tr{text-align:right}
+.badge{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:500}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-amber{background:var(--amber-bg);color:var(--amber)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-gray{background:var(--surface2);color:var(--text2)}
+.age-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0}
+.prog{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:3px}
+.prog-fill{height:100%;border-radius:3px}
+.empty{text-align:center;padding:48px 24px;color:var(--text3)}
+.empty-title{font-size:14px;color:var(--text2);margin-bottom:6px}
+.empty-sub{font-size:12px}
+.search-input{padding:6px 11px;font-size:12px;font-family:inherit;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);width:190px}
+.search-input:focus{outline:none;border-color:var(--border2)}
+.alert{padding:9px 13px;border-radius:4px;font-size:12px;margin-bottom:9px;border-left:3px solid}
+.alert-warn{background:var(--amber-bg);color:var(--amber);border-color:#d4a017}
+.alert-danger{background:var(--red-bg);color:var(--red);border-color:#c0392b}
+.alert-success{background:var(--green-bg);color:var(--green);border-color:#2d6a4f}
+.alert-info{background:var(--blue-bg);color:var(--blue);border-color:#1a4e6b}
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sec-title{font-size:13px;font-weight:500}
+select.drop{padding:6px 9px;font-size:12px;font-family:inherit;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text)}
+.san-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:13px 15px;margin-bottom:9px}
+.san-card.destacado{border-left:3px solid var(--green)}
+.week-item{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:11px 15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.week-item:hover{border-color:var(--border2)}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border-radius:8px;border:1px solid var(--border);width:100%;max-width:780px;max-height:90vh;display:flex;flex-direction:column}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.modal-title{font-size:14px;font-weight:500}
+.modal-close{background:none;border:none;cursor:pointer;font-size:18px;color:var(--text3);line-height:1;padding:2px 6px}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+
+/* RANKING BARS */
+.rank-bar-wrap{margin-bottom:8px}
+.rank-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.rank-bar{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.rank-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* ALERT CONFIG */
+.alert-config{background:var(--surface2);border-radius:6px;padding:12px 14px;margin-bottom:10px}
+.alert-config-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.alert-config label{font-size:12px;color:var(--text2);min-width:180px}
+.alert-config input[type=number]{padding:4px 8px;font-size:12px;font-family:inherit;border:1px solid var(--border);border-radius:4px;background:var(--surface);color:var(--text);width:100px}
+
+/* COMPARADOR */
+.comp-col{background:var(--surface2);border-radius:6px;padding:14px}
+.comp-col-title{font-size:12px;font-weight:500;margin-bottom:10px;color:var(--text2)}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="name">Bauca</div>
+    <div class="sub">CXC · Cartera</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-group">Análisis</div>
+    <div class="nav-item active" onclick="setTab('resumen')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+      Resumen
+    </div>
+    <div class="nav-item" onclick="setTab('ranking')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="9" width="2" height="6" rx="1"/><rect x="4" y="6" width="2" height="9" rx="1"/><rect x="7" y="4" width="2" height="11" rx="1"/><rect x="10" y="2" width="2" height="13" rx="1"/><rect x="13" y="1" width="2" height="14" rx="1"/></svg>
+      Ranking
+    </div>
+
+    <div class="nav-item" onclick="setTab('clientes')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="6" cy="5" r="3"/><path d="M1 13c0-2.8 2.2-5 5-5s5 2.2 5 5"/><circle cx="12" cy="4" r="2"/><path d="M10.5 11.5c.5-.3 1-.5 1.5-.5 1.7 0 3 1.3 3 3"/></svg>
+      Clientes
+    </div>
+    <div class="nav-group">Cobro</div>
+    <div class="nav-item" onclick="setTab('saneamiento')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,12 5,7 9,9 15,3"/></svg>
+      Saneamiento
+    </div>
+    <div class="nav-item" onclick="setTab('proyeccion')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,13 5,8 9,10 13,4"/><polyline points="11,4 13,4 13,6" stroke-width="1.2"/></svg>
+      Proyección
+    </div>
+    <div class="nav-item" onclick="setTab('criticos')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2L1.5 13.5h13L8 2z"/></svg>
+      Críticos
+    </div>
+    <div class="nav-group">Config</div>
+    <div class="nav-item" onclick="setTab('comparador')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="6" height="10" rx="1"/><rect x="9" y="3" width="6" height="10" rx="1"/></svg>
+      Comparador
+    </div>
+    <div class="nav-item" onclick="setTab('alertas')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a5 5 0 00-5 5v3l-1.5 2H14.5L13 9V6a5 5 0 00-5-5zm0 14a2 2 0 01-2-2h4a2 2 0 01-2 2z"/></svg>
+      Alertas
+    </div>
+    <div class="nav-item" onclick="setTab('historial')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="14" height="2" rx="1"/><rect x="1" y="7" width="10" height="2" rx="1"/><rect x="1" y="12" width="7" height="2" rx="1"/></svg>
+      Historial
+    </div>
+  </nav>
+  <div class="sidebar-bottom">v3.0 · Bauca Leasing GT</div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="tab-title">Resumen de cartera</div>
+    <div class="topbar-right">
+      <span class="semana-badge" id="semana-badge">Sin datos</span>
+      <button class="btn" onclick="exportarBackup()">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 11V2M4 8l4 4 4-4M2 13h12"/></svg>
+        Backup
+      </button>
+      <label class="btn" style="cursor:pointer">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v9M4 7l4-4 4 4M2 13h12"/></svg>
+        Importar
+        <input type="file" id="backup-input" accept=".json" style="display:none" onchange="importarBackup(this)">
+      </label>
+      <label class="btn btn-dark" style="cursor:pointer">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1v9M4 6l4 4 4-4M2 13h12"/></svg>
+        Cargar Excel
+        <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none" onchange="handleFile(this)">
+      </label>
+    </div>
+  </div>
+
+  <div class="content">
+    <div id="tab-resumen" class="tab-content"><div id="resumen-body"><div class="empty"><div class="empty-title">Carga tu primer archivo CXC</div><div class="empty-sub">Haz clic en "Cargar Excel" arriba a la derecha.</div></div></div></div>
+    <div id="tab-ranking" class="tab-content" style="display:none"><div id="ranking-body"><div class="empty"><div class="empty-title">Sin datos</div></div></div></div>
+
+    <div id="tab-clientes" class="tab-content" style="display:none">
+      <div class="sec-hdr">
+        <span class="sec-title">Cartera por cliente</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="search-input" id="search-clientes" placeholder="Buscar..." oninput="renderClientes()">
+          <select class="drop" id="filtro-serie" onchange="renderClientes()"><option value="">Todas las series</option></select>
+          <select class="drop" id="filtro-bucket" onchange="renderClientes()">
+            <option value="">Todos los buckets</option>
+            <option value="1-30d">1-30 días</option><option value="31-60d">31-60 días</option>
+            <option value="61-90d">61-90 días</option><option value="91-120d">91-120 días</option>
+            <option value="121-180d">121-180 días</option><option value="+180d">+180 días</option>
+          </select>
+        </div>
+      </div>
+      <div id="clientes-body"><div class="empty"><div class="empty-title">Sin datos</div></div></div>
+    </div>
+    <div id="tab-saneamiento" class="tab-content" style="display:none"><div id="saneamiento-body"><div class="empty"><div class="empty-title">Carga al menos 2 semanas</div><div class="empty-sub">El sistema cruza facturas entre semanas para detectar pagos y abonos.</div></div></div></div>
+    <div id="tab-proyeccion" class="tab-content" style="display:none"><div id="proyeccion-body"><div class="empty"><div class="empty-title">Carga al menos 2 semanas</div><div class="empty-sub">La proyección se basa en el comportamiento histórico de cobro.</div></div></div></div>
+    <div id="tab-criticos" class="tab-content" style="display:none"><div id="criticos-body"><div class="empty"><div class="empty-title">Sin datos</div></div></div></div>
+    <div id="tab-comparador" class="tab-content" style="display:none">
+      <div class="sec-hdr">
+        <span class="sec-title">Comparar dos semanas</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select class="drop" id="comp-a" onchange="renderComparador()"><option value="">Semana A</option></select>
+          <span style="color:var(--text3)">vs</span>
+          <select class="drop" id="comp-b" onchange="renderComparador()"><option value="">Semana B</option></select>
+        </div>
+      </div>
+      <div id="comparador-body"><div class="empty"><div class="empty-title">Carga al menos 2 semanas</div></div></div>
+    </div>
+    <div id="tab-alertas" class="tab-content" style="display:none"><div id="alertas-body"></div></div>
+    <div id="tab-historial" class="tab-content" style="display:none">
+      <div class="sec-hdr"><span class="sec-title">Semanas cargadas</span><button class="btn btn-sm" style="border-color:var(--red);color:var(--red)" onclick="clearAll()">Borrar todo</button></div>
+      <div id="historial-body"></div>
+    </div>
+  </div>
+  <div style="padding:16px 24px;color:var(--text3);font-size:10px;text-align:right">Bauca Leasing Guatemala · CXC Dashboard v3.0</div>
+</div>
+
+<!-- MODAL DRILL-DOWN -->
+<div class="modal-bg" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Detalle de cliente</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const STORE='bauca_cxc_v3';
+const BUCKETS=['1-30d','31-60d','61-90d','91-120d','121-180d','+180d'];
+const BLABELS=['1-30 días','31-60 días','61-90 días','91-120 días','121-180 días','+180 días'];
+const BCOLORS=['#1D9E75','#639922','#EF9F27','#D85A30','#E24B4A','#A32D2D'];
+const TITLES={resumen:'Resumen de cartera',ranking:'Ranking — Top clientes',clientes:'Cartera por cliente',saneamiento:'Saneamiento · Pagos y abonos',proyeccion:'Proyección de cobro',criticos:'Facturas críticas',comparador:'Comparador de semanas',alertas:'Alertas configurables',historial:'Historial de cargas'};
+const ALERT_STORE='bauca_alerts';
+let semanas=[],activeTab='resumen',charts={};
+let alertConfig={diasMora:90,pctCritico:20,saldoCliente:100000};
+
+try{semanas=JSON.parse(localStorage.getItem(STORE)||'[]');}catch(e){semanas=[];}
+try{alertConfig=JSON.parse(localStorage.getItem(ALERT_STORE)||JSON.stringify(alertConfig));}catch(e){}
+function persist(){localStorage.setItem(STORE,JSON.stringify(semanas));}
+function persistAlerts(){localStorage.setItem(ALERT_STORE,JSON.stringify(alertConfig));}
+function fmt(n){return 'Q '+Number(n).toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtK(n){if(n>=1000000)return 'Q '+(n/1000000).toFixed(2)+'M';if(n>=1000)return 'Q '+(n/1000).toFixed(1)+'k';return fmt(n);}
+function bkt(d){if(d<=30)return'1-30d';if(d<=60)return'31-60d';if(d<=90)return'61-90d';if(d<=120)return'91-120d';if(d<=180)return'121-180d';return'+180d';}
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+function openModal(title,html){document.getElementById('modal-title').textContent=title;document.getElementById('modal-body').innerHTML=html;document.getElementById('modal').style.display='flex';}
+function closeModal(){document.getElementById('modal').style.display='none';}
+
+function parseExcel(raw){
+  const keys=Object.keys(raw[0]);const cm={};
+  keys.forEach(k=>{const kl=k.toLowerCase().trim();
+    if(kl.includes('nombre')&&kl.includes('cliente'))cm.nombre=k;
+    if(kl==='días atrasados'||kl==='dias atrasados'||kl.includes('días atrasados'))cm.dias=k;
+    if(kl==='importe'&&!kl.includes('moneda')&&!kl.includes('original')&&!kl.includes('neto'))cm.importe=k;
+    if(kl.includes('código')&&kl.includes('cliente'))cm.codigo=k;
+    if(kl.includes('vencimiento'))cm.vencimiento=k;
+    if(kl==='nº documento'||kl==='número de documento')cm.doc=k;
+    if(kl.includes('serie'))cm.serie=k;
+    if(kl.includes('importe original')&&!kl.includes('moneda'))cm.importeOrig=k;
+  });
+  if(!cm.nombre||!cm.dias||!cm.importe)return null;
+  return{cm,rows:raw.map(r=>({
+    nombre:String(r[cm.nombre]||'').trim(),codigo:String(r[cm.codigo]||'').trim(),
+    dias:Math.abs(parseFloat(r[cm.dias])||0),importe:parseFloat(r[cm.importe])||0,
+    importeOrig:cm.importeOrig?(parseFloat(r[cm.importeOrig])||parseFloat(r[cm.importe])||0):(parseFloat(r[cm.importe])||0),
+    vencimiento:r[cm.vencimiento]||'',doc:cm.doc?String(r[cm.doc]||''):'',
+    serie:cm.serie?String(r[cm.serie]||'').trim():'',
+  })).filter(r=>r.nombre&&r.importe>0&&r.dias>=0)};
+}
+
+function buildSemana(rows,label,fecha){
+  const agingMap={};BUCKETS.forEach(b=>agingMap[b]={count:0,monto:0});
+  rows.forEach(r=>{const b=bkt(r.dias);agingMap[b].count++;agingMap[b].monto+=r.importe;});
+  const clienteMap={};
+  rows.forEach(r=>{
+    const key=r.codigo||r.nombre;
+    if(!clienteMap[key])clienteMap[key]={nombre:r.nombre,codigo:r.codigo,saldo:0,facturas:0,maxDias:0,buckets:{},series:[]};
+    const c=clienteMap[key];c.saldo+=r.importe;c.facturas++;
+    if(r.dias>c.maxDias)c.maxDias=r.dias;
+    const b=bkt(r.dias);c.buckets[b]=(c.buckets[b]||0)+r.importe;
+    if(r.serie&&!c.series.includes(r.serie))c.series.push(r.serie);
+  });
+  const docMap={};
+  rows.forEach(r=>{
+    const key=(r.codigo||r.nombre)+'|'+(r.doc||r.nombre+'_'+r.importeOrig.toFixed(0));
+    docMap[key]={nombre:r.nombre,codigo:r.codigo,importe:r.importe,importeOrig:r.importeOrig,dias:r.dias,serie:r.serie,doc:r.doc};
+  });
+  return{fecha,label,totalCartera:rows.reduce((s,r)=>s+r.importe,0),agingMap,clientes:Object.values(clienteMap),rows,facturas:rows.length,clientesCount:Object.keys(clienteMap).length,docMap,series:Array.from(new Set(rows.map(r=>r.serie).filter(Boolean)))};
+}
+
+function calcSaneamiento(prev,curr){
+  const pagadas=[],abonadas=[],nuevas=[];
+  Object.entries(prev.docMap).forEach(([k,d])=>{
+    if(!curr.docMap[k])pagadas.push({...d,recuperado:d.importe});
+    else if(curr.docMap[k].importe<d.importe-0.5)abonadas.push({...d,abono:d.importe-curr.docMap[k].importe,saldoActual:curr.docMap[k].importe});
+  });
+  Object.entries(curr.docMap).forEach(([k,d])=>{if(!prev.docMap[k])nuevas.push(d);});
+  const cm={};
+  const add=(n,c,m,t)=>{const k=c||n;if(!cm[k])cm[k]={nombre:n,codigo:c,recuperado:0,abonado:0,facturasPagadas:0,facturasAbonadas:0,facturasNuevas:0,saldoPrev:0,saldoCurr:0};
+    if(t==='p'){cm[k].recuperado+=m;cm[k].facturasPagadas++;}if(t==='a'){cm[k].abonado+=m;cm[k].facturasAbonadas++;}if(t==='n')cm[k].facturasNuevas++;};
+  pagadas.forEach(d=>add(d.nombre,d.codigo,d.recuperado,'p'));
+  abonadas.forEach(d=>add(d.nombre,d.codigo,d.abono,'a'));
+  nuevas.forEach(d=>add(d.nombre,d.codigo,0,'n'));
+  prev.clientes.forEach(c=>{const k=c.codigo||c.nombre;if(cm[k])cm[k].saldoPrev=c.saldo;});
+  curr.clientes.forEach(c=>{const k=c.codigo||c.nombre;if(cm[k])cm[k].saldoCurr=c.saldo;});
+  return{pagadas,abonadas,nuevas,clientes:Object.values(cm),
+    totalRecuperado:pagadas.reduce((s,d)=>s+d.recuperado,0),
+    totalAbonado:abonadas.reduce((s,d)=>s+d.abono,0),
+    totalNuevas:nuevas.reduce((s,d)=>s+d.importeOrig,0),
+    variacion:curr.totalCartera-prev.totalCartera,desde:prev.label,hasta:curr.label};
+}
+
+function handleFile(inp){
+  const file=inp.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary',cellDates:true});
+      const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+      if(!raw.length){alert('Archivo vacío.');return;}
+      const parsed=parseExcel(raw);
+      if(!parsed){alert('Columnas no encontradas.\nRequeridas: "Nombre del cliente", "Días atrasados", "Importe"');return;}
+      const label=file.name.replace(/\.xlsx?$/i,'').replace(/_/g,' ');
+      const sd=buildSemana(parsed.rows,label,new Date().toISOString().split('T')[0]);
+      const idx=semanas.findIndex(s=>s.label===label);
+      if(idx>=0)semanas[idx]=sd;else semanas.push(sd);
+      semanas.sort((a,b)=>a.fecha.localeCompare(b.fecha));
+      persist();inp.value='';updateHeader();renderTab(activeTab);
+    }catch(err){alert('Error: '+err.message);}
+  };
+  reader.readAsBinaryString(file);
+}
+
+function exportarBackup(){
+  if(!semanas.length){alert('No hay datos.');return;}
+  const blob=new Blob([JSON.stringify({version:'3.0',exportado:new Date().toISOString(),semanas},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='bauca_backup_'+new Date().toISOString().split('T')[0]+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+function importarBackup(inp){
+  const file=inp.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{try{
+    const d=JSON.parse(e.target.result);
+    if(!d.semanas||!Array.isArray(d.semanas)){alert('Backup inválido.');return;}
+    if(!confirm('Importar '+d.semanas.length+' semana(s). ¿Reemplazar datos actuales?'))return;
+    semanas=d.semanas;semanas.sort((a,b)=>a.fecha.localeCompare(b.fecha));
+    persist();inp.value='';updateHeader();renderTab(activeTab);
+    alert('Importado correctamente — '+d.semanas.length+' semana(s).');
+  }catch(err){alert('Error: '+err.message);}};
+  r.readAsText(file);
+}
+
+function setTab(t){
+  activeTab=t;
+  document.querySelectorAll('.tab-content').forEach(el=>el.style.display='none');
+  document.getElementById('tab-'+t).style.display='block';
+  document.querySelectorAll('.nav-item').forEach((el,i)=>{el.classList.toggle('active',['resumen','ranking','clientes','saneamiento','proyeccion','criticos','comparador','alertas','historial'][i]===t);});
+  document.getElementById('tab-title').textContent=TITLES[t];
+  renderTab(t);
+}
+
+function renderTab(t){
+  const s=semanas.length?semanas[semanas.length-1]:null;
+  if(t==='resumen')renderResumen(s);
+  if(t==='ranking')renderRanking(s);
+  if(t==='clientes')renderClientes();
+  if(t==='saneamiento')renderSaneamiento();
+  if(t==='proyeccion')renderProyeccion();
+  if(t==='criticos')renderCriticos(s);
+  if(t==='comparador')renderComparador();
+  if(t==='alertas')renderAlertas(s);
+  if(t==='historial')renderHistorial();
+}
+
+function updateHeader(){
+  if(!semanas.length){document.getElementById('semana-badge').textContent='Sin datos';return;}
+  document.getElementById('semana-badge').textContent=semanas[semanas.length-1].label;
+}
+
+/* ── RESUMEN ── */
+function renderResumen(s){
+  if(!s)return;
+  const criticos=['91-120d','121-180d','+180d'].reduce((a,b)=>a+s.agingMap[b].monto,0);
+  const prev=semanas.length>1?semanas[semanas.length-2]:null;
+  let deltaHtml='';
+  if(prev){const diff=s.totalCartera-prev.totalCartera;deltaHtml=`<span style="color:${diff<=0?'var(--green)':'var(--red)'}">${diff<=0?'▼':'▲'} ${fmtK(Math.abs(diff))} vs anterior</span>`;}
+  const barSegs=BUCKETS.map((b,i)=>{const p=s.totalCartera>0?(s.agingMap[b].monto/s.totalCartera*100):0;return `<div style="width:${p.toFixed(2)}%;background:${BCOLORS[i]};height:100%;min-width:${p>0?3:0}px" title="${BLABELS[i]}: ${fmtK(s.agingMap[b].monto)}"></div>`;}).join('');
+  let extraHtml='';
+  if(prev){const san=calcSaneamiento(prev,s);const tot=san.totalRecuperado+san.totalAbonado;if(tot>0)extraHtml+=`<div class="alert alert-success">&#10003; Esta semana se recuperaron <strong>${fmtK(tot)}</strong> — ${san.pagadas.length} pago(s), ${san.abonadas.length} abono(s).</div>`;if(san.variacion>0)extraHtml+=`<div class="alert alert-warn">La cartera creció <strong>${fmtK(san.variacion)}</strong> por ${san.nuevas.length} factura(s) nueva(s).</div>`;}
+  const alertasHTML=renderAlertBanner(checkAlerts(s),extraHtml);
+  const bRows=BUCKETS.map((b,i)=>{const a=s.agingMap[b];const p=s.totalCartera>0?(a.monto/s.totalCartera*100).toFixed(1):0;return `<tr><td style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:${BCOLORS[i]};flex-shrink:0"></span>${BLABELS[i]}</td><td class="tr mono">${a.count}</td><td class="tr mono">${fmt(a.monto)}</td><td class="tr">${p}%</td></tr>`;}).join('');
+  dc('dona');
+  document.getElementById('resumen-body').innerHTML=`
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Saldo total</div><div class="metric-value">${fmtK(s.totalCartera)}</div><div class="metric-sub" style="font-size:11px">${deltaHtml||s.facturas+' facturas'}</div></div>
+      <div class="metric"><div class="metric-label">Clientes activos</div><div class="metric-value">${s.clientesCount}</div><div class="metric-sub">${s.facturas} facturas · ${s.series.join(', ')}</div></div>
+      <div class="metric metric-red"><div class="metric-label">Cartera crítica (+90d)</div><div class="metric-value">${fmtK(criticos)}</div><div class="metric-sub">${s.totalCartera>0?(criticos/s.totalCartera*100).toFixed(1):0}% del total</div></div>
+      <div class="metric metric-green"><div class="metric-label">Facturas al día (1-30d)</div><div class="metric-value">${s.agingMap['1-30d'].count}</div><div class="metric-sub">${fmtK(s.agingMap['1-30d'].monto)}</div></div>
+    </div>
+    ${alertasHTML}
+    <div class="card"><div class="card-title">Distribución por antigüedad</div>
+      <div class="age-bar">${barSegs}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${BUCKETS.map((b,i)=>`<span style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)"><span style="width:8px;height:8px;border-radius:50%;background:${BCOLORS[i]}"></span>${BLABELS[i]} — ${s.totalCartera>0?(s.agingMap[b].monto/s.totalCartera*100).toFixed(1):0}%</span>`).join('')}</div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-title">Detalle por bucket</div><table><thead><tr><th>Antigüedad</th><th class="tr">Fact.</th><th class="tr">Monto</th><th class="tr">%</th></tr></thead><tbody>${bRows}</tbody></table></div>
+      <div class="card"><div class="card-title">Composición</div><div style="position:relative;height:190px"><canvas id="chart-dona" role="img" aria-label="Composición de cartera por antigüedad"></canvas></div></div>
+    </div>`;
+  charts['dona']=new Chart(document.getElementById('chart-dona'),{type:'doughnut',data:{labels:BLABELS,datasets:[{data:BUCKETS.map(b=>parseFloat(s.agingMap[b].monto.toFixed(2))),backgroundColor:BCOLORS,borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmtK(ctx.raw)+' ('+(ctx.raw/s.totalCartera*100).toFixed(1)+'%)'}}}}}); 
+}
+
+/* ── RANKING ── */
+function renderRanking(s){
+  if(!s){document.getElementById('ranking-body').innerHTML='<div class="empty"><div class="empty-title">Sin datos</div></div>';return;}
+  const top=[...s.clientes].sort((a,b)=>b.saldo-a.saldo).slice(0,15);
+  const max=top[0]?.saldo||1;
+  const b90=c=>['91-120d','121-180d','+180d'].reduce((a,b)=>a+(c.buckets[b]||0),0);
+  const barsHTML=top.map((c,i)=>{
+    const pct=(c.saldo/max*100).toFixed(1);
+    const col=c.maxDias>180?BCOLORS[5]:c.maxDias>90?BCOLORS[4]:c.maxDias>60?BCOLORS[3]:c.maxDias>30?BCOLORS[2]:BCOLORS[0];
+    const b9=b90(c);
+    return `<div class="rank-bar-wrap">
+      <div class="rank-label">
+        <span style="cursor:pointer;font-weight:500" onclick="drillCliente('${(c.codigo||c.nombre).replace(/'/g,"\\'")}')">
+          <span style="color:var(--text3);margin-right:6px;font-size:11px">#${i+1}</span>${c.nombre}
+        </span>
+        <span style="display:flex;gap:10px;align-items:center">
+          ${b9>0?`<span style="font-size:10px;color:var(--red)">${fmtK(b9)} mora</span>`:''}
+          <span style="font-family:'IBM Plex Mono',monospace">${fmtK(c.saldo)}</span>
+        </span>
+      </div>
+      <div class="rank-bar"><div class="rank-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  }).join('');
+  dc('rank-dona');
+  document.getElementById('ranking-body').innerHTML=`
+    <div class="grid2">
+      <div class="card"><div class="card-title">Top 15 clientes por saldo</div>${barsHTML}</div>
+      <div>
+        <div class="card"><div class="card-title">Concentración top 5</div><div style="position:relative;height:200px"><canvas id="chart-rank-dona" role="img" aria-label="Concentración de cartera en top 5"></canvas></div></div>
+        <div class="card"><div class="card-title">Filtrar por mora</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            ${BUCKETS.map((b,i)=>`<button class="btn btn-sm" onclick="renderRankingFiltrado('${b}')" style="border-color:${BCOLORS[i]};color:${BCOLORS[i]}">${BLABELS[i]}</button>`).join('')}
+            <button class="btn btn-sm" onclick="renderRanking(semanas[semanas.length-1])">Todos</button>
+          </div>
+          <div id="ranking-filtrado"></div>
+        </div>
+      </div>
+    </div>`;
+  const top5=top.slice(0,5);const resto=s.totalCartera-top5.reduce((a,c)=>a+c.saldo,0);
+  charts['rank-dona']=new Chart(document.getElementById('chart-rank-dona'),{type:'doughnut',data:{labels:[...top5.map(c=>c.nombre.split(' ')[0]),'Resto'],datasets:[{data:[...top5.map(c=>parseFloat(c.saldo.toFixed(2))),parseFloat(resto.toFixed(2))],backgroundColor:['#1D9E75','#378ADD','#EF9F27','#D85A30','#E24B4A','#B4B2A9'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmtK(ctx.raw)}}}}});
+}
+
+function renderRankingFiltrado(bucket){
+  const s=semanas[semanas.length-1];if(!s)return;
+  const filtrados=[...s.clientes].filter(c=>(c.buckets[bucket]||0)>0).sort((a,b)=>(b.buckets[bucket]||0)-(a.buckets[bucket]||0)).slice(0,10);
+  const max=filtrados[0]?filtrados[0].buckets[bucket]||1:1;
+  const bi=BUCKETS.indexOf(bucket);
+  document.getElementById('ranking-filtrado').innerHTML=filtrados.map((c,i)=>`<div class="rank-bar-wrap">
+    <div class="rank-label"><span style="cursor:pointer" onclick="drillCliente('${(c.codigo||c.nombre).replace(/'/g,"\\'")}')">#${i+1} ${c.nombre.split(' ').slice(0,3).join(' ')}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:11px">${fmtK(c.buckets[bucket]||0)}</span></div>
+    <div class="rank-bar"><div class="rank-fill" style="width:${((c.buckets[bucket]||0)/max*100).toFixed(1)}%;background:${BCOLORS[bi]}"></div></div>
+  </div>`).join('');
+}
+
+/* ── CLIENTES ── */
+function renderClientes(){
+  if(!semanas.length){document.getElementById('clientes-body').innerHTML='<div class="empty"><div class="empty-title">Sin datos</div></div>';return;}
+  const s=semanas[semanas.length-1];
+  const fSerie=document.getElementById('filtro-serie');
+  const fSerieVal=fSerie.value;
+  fSerie.innerHTML='<option value="">Todas las series</option>'+s.series.map(sr=>`<option value="${sr}"${sr===fSerieVal?' selected':''}>${sr}</option>`).join('');
+  const fBucket=document.getElementById('filtro-bucket').value;
+  const busq=(document.getElementById('search-clientes').value||'').toLowerCase();
+  let clientes=[...s.clientes];
+  if(fSerie.value)clientes=clientes.filter(c=>c.series.includes(fSerie.value));
+  if(fBucket)clientes=clientes.filter(c=>(c.buckets[fBucket]||0)>0);
+  if(busq)clientes=clientes.filter(c=>c.nombre.toLowerCase().includes(busq));
+  clientes.sort((a,b)=>b.saldo-a.saldo);
+  const sanMap={};
+  if(semanas.length>1){const san=calcSaneamiento(semanas[semanas.length-2],s);san.clientes.forEach(c=>{sanMap[c.codigo||c.nombre]=c;});}
+  const b90=c=>['91-120d','121-180d','+180d'].reduce((a,b)=>a+(c.buckets[b]||0),0);
+  const rows=clientes.map(c=>{
+    const b9=b90(c);
+    const estado=c.maxDias>180?'<span class="badge badge-red">Crítico</span>':c.maxDias>90?'<span class="badge badge-amber">En riesgo</span>':c.maxDias>30?'<span class="badge badge-amber">Atención</span>':'<span class="badge badge-green">Al día</span>';
+    const mv=sanMap[c.codigo||c.nombre];
+    const mvH=mv?((mv.recuperado||0)>0?`<span style="font-size:10px;color:var(--green)"> ✓${fmtK(mv.recuperado)}</span>`:'')+(( mv.abonado||0)>0?`<span style="font-size:10px;color:var(--blue)"> ↓${fmtK(mv.abonado)}</span>`:''):'';
+    const sb=c.series.map(sr=>`<span class="badge badge-gray" style="font-size:9px">${sr}</span>`).join(' ');
+    return `<tr>
+      <td style="max-width:200px"><div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:var(--blue)" onclick="drillCliente('${(c.codigo||c.nombre).replace(/'/g,"\\'")}')">&#x1F50D; ${c.nombre}</div><div style="margin-top:2px">${sb}${mvH}</div></td>
+      <td class="tr mono">${fmt(c.saldo)}</td>
+      <td class="tr">${c.facturas}</td>
+      <td class="tr" style="color:${c.maxDias>90?'var(--red)':c.maxDias>30?'var(--amber)':'var(--green)'}">${c.maxDias}d</td>
+      <td class="tr mono" style="color:${b9>0?'var(--red)':'var(--text3)'}">${b9>0?fmtK(b9):'—'}</td>
+      <td>${estado}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('clientes-body').innerHTML=`
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${clientes.length} cliente(s) · ${fmtK(clientes.reduce((a,c)=>a+c.saldo,0))} · Haz clic en un cliente para ver detalle</div>
+    <div class="tw"><table><thead><tr><th>Cliente</th><th class="tr">Saldo</th><th class="tr">Fact.</th><th class="tr">Máx. días</th><th class="tr">+90d</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ── DRILL-DOWN CLIENTE ── */
+function drillCliente(key){
+  const s=semanas[semanas.length-1];if(!s)return;
+  const c=s.clientes.find(c=>(c.codigo||c.nombre)===key);
+  if(!c)return;
+  const facturas=s.rows.filter(r=>(r.codigo||r.nombre)===key).sort((a,b)=>b.dias-a.dias);
+  const historial=semanas.map(sem=>{const cc=sem.clientes.find(x=>(x.codigo||x.nombre)===key);return{label:sem.label,saldo:cc?cc.saldo:null,maxDias:cc?cc.maxDias:null};}).filter(h=>h.saldo!==null);
+  const fRows=facturas.map(r=>{const bi=BUCKETS.indexOf(bkt(r.dias));return `<tr><td>${r.doc||'—'}</td><td class="tr mono">${fmt(r.importe)}</td><td class="tr" style="color:${r.dias>90?'var(--red)':r.dias>30?'var(--amber)':'var(--green)'}">${r.dias}d</td><td class="tr" style="color:var(--text3)">${r.vencimiento||'—'}</td><td><span class="badge" style="background:${BCOLORS[bi]}22;color:${BCOLORS[bi]}">${BLABELS[bi]}</span></td><td><span class="badge badge-gray" style="font-size:9px">${r.serie||'—'}</span></td></tr>`;}).join('');
+  const hId='dd-chart-'+Math.random().toString(36).slice(2);
+  const estado=c.maxDias>180?'<span class="badge badge-red">Crítico</span>':c.maxDias>90?'<span class="badge badge-amber">En riesgo</span>':c.maxDias>30?'<span class="badge badge-amber">Atención</span>':'<span class="badge badge-green">Al día</span>';
+  openModal(c.nombre,`
+    <div class="metrics" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">
+      <div class="metric"><div class="metric-label">Saldo actual</div><div class="metric-value" style="font-size:16px">${fmtK(c.saldo)}</div></div>
+      <div class="metric"><div class="metric-label">Facturas abiertas</div><div class="metric-value" style="font-size:16px">${c.facturas}</div></div>
+      <div class="metric"><div class="metric-label">Máx. días mora</div><div class="metric-value" style="font-size:16px;color:${c.maxDias>90?'var(--red)':c.maxDias>30?'var(--amber)':'var(--green)'}">${c.maxDias}d</div><div class="metric-sub">${estado}</div></div>
+    </div>
+    ${historial.length>1?`<div style="margin-bottom:14px"><div class="card-title" style="margin-bottom:8px">Evolución de saldo</div><div style="position:relative;height:160px"><canvas id="${hId}" role="img" aria-label="Evolución de saldo del cliente"></canvas></div></div>`:''}
+    <div class="card-title" style="margin-bottom:8px">Facturas abiertas</div>
+    <div class="tw"><table><thead><tr><th>Documento</th><th class="tr">Importe</th><th class="tr">Días</th><th class="tr">Vencimiento</th><th>Bucket</th><th>Serie</th></tr></thead><tbody>${fRows}</tbody></table></div>
+  `);
+  if(historial.length>1){
+    setTimeout(()=>{
+      const canvas=document.getElementById(hId);if(!canvas)return;
+      new Chart(canvas,{type:'line',data:{labels:historial.map(h=>h.label.length>10?h.label.slice(-10):h.label),datasets:[{data:historial.map(h=>parseFloat(h.saldo.toFixed(2))),borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.08)',fill:true,tension:0.3,pointRadius:4,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmtK(ctx.raw)}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>'Q'+(v/1000).toFixed(0)+'k'}}}}});
+    },100);
+  }
+}
+
+/* ── SANEAMIENTO ── */
+function renderSaneamiento(){
+  if(semanas.length<2){document.getElementById('saneamiento-body').innerHTML='<div class="empty"><div class="empty-title">Carga al menos 2 semanas</div></div>';return;}
+  const prev=semanas[semanas.length-2],curr=semanas[semanas.length-1];
+  const san=calcSaneamiento(prev,curr);
+  const acumMap={};
+  for(let i=1;i<semanas.length;i++){const sn=calcSaneamiento(semanas[i-1],semanas[i]);sn.clientes.forEach(c=>{const k=c.codigo||c.nombre;if(!acumMap[k])acumMap[k]={nombre:c.nombre,recuperadoTotal:0,abonadoTotal:0,semanas:0};acumMap[k].recuperadoTotal+=(c.recuperado||0);acumMap[k].abonadoTotal+=(c.abonado||0);if((c.recuperado||0)+(c.abonado||0)>0)acumMap[k].semanas++;});}
+  const acum=Object.values(acumMap).filter(c=>c.recuperadoTotal+c.abonadoTotal>0).sort((a,b)=>(b.recuperadoTotal+b.abonadoTotal)-(a.recuperadoTotal+a.abonadoTotal));
+  const clientesSem=san.clientes.filter(c=>(c.recuperado||0)+(c.abonado||0)>0).sort((a,b)=>((b.recuperado||0)+(b.abonado||0))-((a.recuperado||0)+(a.abonado||0)));
+  const sanCards=clientesSem.slice(0,20).map(c=>{
+    const total=(c.recuperado||0)+(c.abonado||0);
+    const redPct=c.saldoPrev>0?Math.min(100,(total/c.saldoPrev*100)):0;
+    return `<div class="san-card ${redPct>=50?'destacado':''}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;color:var(--blue)" onclick="drillCliente('${(c.codigo||c.nombre).replace(/'/g,"\\'")}')">&#x1F50D; ${c.nombre}</div>
+          <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
+            ${(c.recuperado||0)>0?`<span style="font-size:11px;color:var(--green)">✓ ${c.facturasPagadas} factura(s) — ${fmtK(c.recuperado)}</span>`:''}
+            ${(c.abonado||0)>0?`<span style="font-size:11px;color:var(--blue)">↓ abono ${fmtK(c.abonado)}</span>`:''}
+          </div>
+          <div style="margin-top:6px"><div class="prog"><div class="prog-fill" style="width:${redPct.toFixed(1)}%;background:${redPct>=50?'#1D9E75':'#EF9F27'}"></div></div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">redujo ${redPct.toFixed(1)}% de su saldo ${c.saldoPrev>0?'('+fmtK(c.saldoPrev)+' → '+fmtK(c.saldoCurr)+')':''}</div></div>
+        </div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:17px;font-weight:500;font-family:'IBM Plex Mono',monospace;color:var(--green)">+${fmtK(total)}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+  const evolRows=semanas.slice(1).map((s,i)=>{const sn=calcSaneamiento(semanas[i],s);return{label:s.label.length>12?'...'+s.label.slice(-10):s.label,recuperado:sn.totalRecuperado,abonado:sn.totalAbonado,nuevas:sn.totalNuevas};});
+  dc('evol-san');
+  const acumRows=acum.slice(0,20).map(c=>`<tr><td style="font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:var(--blue)" onclick="drillCliente('${c.nombre.replace(/'/g,"\\'")}')">${c.nombre}</td><td class="tr mono" style="color:var(--green)">${fmtK(c.recuperadoTotal)}</td><td class="tr mono" style="color:var(--blue)">${fmtK(c.abonadoTotal)}</td><td class="tr mono" style="font-weight:500">${fmtK(c.recuperadoTotal+c.abonadoTotal)}</td><td class="tr">${c.semanas}</td></tr>`).join('');
+  document.getElementById('saneamiento-body').innerHTML=`
+    <div class="metrics">
+      <div class="metric metric-green"><div class="metric-label">Recuperado esta semana</div><div class="metric-value">${fmtK(san.totalRecuperado)}</div><div class="metric-sub">${san.pagadas.length} factura(s) pagada(s)</div></div>
+      <div class="metric metric-blue"><div class="metric-label">Abonos esta semana</div><div class="metric-value">${fmtK(san.totalAbonado)}</div><div class="metric-sub">${san.abonadas.length} factura(s) abonada(s)</div></div>
+      <div class="metric"><div class="metric-label">Nuevas facturas</div><div class="metric-value">${san.nuevas.length}</div><div class="metric-sub">${fmtK(san.totalNuevas)}</div></div>
+      <div class="metric ${san.variacion<=0?'metric-green':'metric-red'}"><div class="metric-label">Variación neta</div><div class="metric-value">${san.variacion<=0?'▼':'▲'} ${fmtK(Math.abs(san.variacion))}</div><div class="metric-sub">${san.desde} → ${san.hasta}</div></div>
+    </div>
+    ${evolRows.length>=1?`<div class="card"><div class="card-title">Recuperación semanal</div>
+      <div style="display:flex;gap:14px;margin-bottom:10px;font-size:11px;color:var(--text2)"><span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#1D9E75"></span>Pagos</span><span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#378ADD"></span>Abonos</span><span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#EF9F27"></span>Nuevas facturas</span></div>
+      <div style="position:relative;height:180px"><canvas id="chart-evol-san" role="img" aria-label="Recuperación semanal"></canvas></div></div>`:''}
+    <div class="sec-hdr" style="margin-top:4px"><span class="sec-title">Clientes que sanaron esta semana</span></div>
+    ${sanCards||'<div style="color:var(--text3);font-size:13px;padding:10px 0">Sin movimientos detectados.</div>'}
+    ${acum.length?`<div class="sec-hdr" style="margin-top:10px"><span class="sec-title">Acumulado histórico</span></div><div class="card"><div class="tw"><table><thead><tr><th>Cliente</th><th class="tr">Pagos completos</th><th class="tr">Abonos</th><th class="tr">Total recuperado</th><th class="tr">Semanas</th></tr></thead><tbody>${acumRows}</tbody></table></div></div>`:''}`;
+  if(evolRows.length>=1){charts['evol-san']=new Chart(document.getElementById('chart-evol-san'),{type:'bar',data:{labels:evolRows.map(r=>r.label),datasets:[{label:'Pagos',data:evolRows.map(r=>parseFloat(r.recuperado.toFixed(2))),backgroundColor:'#1D9E75',borderRadius:3,stack:'s'},{label:'Abonos',data:evolRows.map(r=>parseFloat(r.abonado.toFixed(2))),backgroundColor:'#378ADD',borderRadius:3,stack:'s'},{label:'Nuevas',data:evolRows.map(r=>parseFloat(r.nuevas.toFixed(2))),backgroundColor:'rgba(239,159,39,0.5)',borderRadius:3,stack:'n'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},autoSkip:false,maxRotation:30}},y:{ticks:{font:{size:10},callback:v=>'Q'+(v/1000).toFixed(0)+'k'}}}}});}
+}
+
+/* ── PROYECCIÓN ── */
+function renderProyeccion(){
+  if(semanas.length<2){document.getElementById('proyeccion-body').innerHTML='<div class="empty"><div class="empty-title">Carga al menos 2 semanas</div></div>';return;}
+  const tasas=[];
+  for(let i=1;i<semanas.length;i++){const sn=calcSaneamiento(semanas[i-1],semanas[i]);const tasa=(sn.totalRecuperado+sn.totalAbonado)/semanas[i-1].totalCartera;tasas.push(tasa);}
+  const tasaPromedio=tasas.reduce((a,b)=>a+b,0)/tasas.length;
+  const tasaUltima=tasas[tasas.length-1];
+  const curr=semanas[semanas.length-1];
+  const proyBajo=curr.totalCartera*Math.min(tasaUltima,tasaPromedio)*0.8;
+  const proyMedio=curr.totalCartera*tasaPromedio;
+  const proyAlto=curr.totalCartera*Math.max(tasaUltima,tasaPromedio)*1.15;
+  const semProy=4;
+  const proyData=[];let saldoSim=curr.totalCartera;
+  for(let i=0;i<semProy;i++){saldoSim=Math.max(0,saldoSim*(1-tasaPromedio));proyData.push(parseFloat(saldoSim.toFixed(2)));}
+  const clientesProyRows=[...curr.clientes].sort((a,b)=>b.saldo-a.saldo).slice(0,15).map(c=>{
+    const histC=semanas.map(s=>{const cc=s.clientes.find(x=>(x.codigo||x.nombre)===(c.codigo||c.nombre));return cc?cc.saldo:null;}).filter(v=>v!==null);
+    let tendencia='—',tendCol='var(--text3)';
+    if(histC.length>=2){const diff=histC[histC.length-1]-histC[histC.length-2];tendencia=diff<=0?'▼ bajando':'▲ subiendo';tendCol=diff<=0?'var(--green)':'var(--red)';}
+    const semsEnMora=semanas.filter(s=>s.clientes.find(x=>(x.codigo||x.nombre)===(c.codigo||c.nombre)&&x.maxDias>30)).length;
+    const riesgo=semsEnMora>=semanas.length*0.7?'<span class="badge badge-red">Alto</span>':semsEnMora>=semanas.length*0.4?'<span class="badge badge-amber">Medio</span>':'<span class="badge badge-green">Bajo</span>';
+    return `<tr><td style="font-weight:500;cursor:pointer;color:var(--blue)" onclick="drillCliente('${(c.codigo||c.nombre).replace(/'/g,"\\'")}')">${c.nombre.split(' ').slice(0,3).join(' ')}</td><td class="tr mono">${fmtK(c.saldo)}</td><td class="tr" style="color:${tendCol}">${tendencia}</td><td class="tr">${semsEnMora}/${semanas.length}</td><td>${riesgo}</td></tr>`;
+  }).join('');
+  dc('chart-proy');
+  document.getElementById('proyeccion-body').innerHTML=`
+    <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+      <div class="metric"><div class="metric-label">Tasa de cobro promedio</div><div class="metric-value metric-green" style="font-size:17px">${(tasaPromedio*100).toFixed(1)}%</div><div class="metric-sub">por semana, últimas ${tasas.length} sem.</div></div>
+      <div class="metric metric-green"><div class="metric-label">Proyección próxima semana</div><div class="metric-value" style="font-size:17px">${fmtK(proyMedio)}</div><div class="metric-sub">rango: ${fmtK(proyBajo)} — ${fmtK(proyAlto)}</div></div>
+      <div class="metric"><div class="metric-label">Si se mantiene el ritmo</div><div class="metric-value" style="font-size:17px">${fmtK(proyData[3])}</div><div class="metric-sub">saldo estimado en 4 semanas</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-title">Simulación próximas 4 semanas</div>
+        <div style="position:relative;height:200px"><canvas id="chart-proy" role="img" aria-label="Proyección de cartera próximas 4 semanas"></canvas></div>
+      </div>
+      <div class="card"><div class="card-title">Tasa de cobro por semana</div>
+        <div class="tw"><table><thead><tr><th>Semana</th><th class="tr">Recuperado</th><th class="tr">Tasa</th></tr></thead><tbody>
+          ${semanas.slice(1).map((s,i)=>{const sn=calcSaneamiento(semanas[i],s);const t=semanas[i].totalCartera>0?((sn.totalRecuperado+sn.totalAbonado)/semanas[i].totalCartera*100).toFixed(1):0;return`<tr><td>${s.label.length>14?s.label.slice(-14):s.label}</td><td class="tr mono">${fmtK(sn.totalRecuperado+sn.totalAbonado)}</td><td class="tr" style="color:${t>=3?'var(--green)':t>=1?'var(--amber)':'var(--red)'}">${t}%</td></tr>`;}).join('')}
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-title">Tendencia y riesgo por cliente</div><div class="tw"><table><thead><tr><th>Cliente</th><th class="tr">Saldo</th><th class="tr">Tendencia</th><th class="tr">Semanas en mora</th><th>Riesgo</th></tr></thead><tbody>${clientesProyRows}</tbody></table></div></div>`;
+  const historico=semanas.map(s=>parseFloat(s.totalCartera.toFixed(2)));
+  const proyLabels=['Actual',...Array.from({length:semProy},(_,i)=>'Sem +'+(i+1))];
+  charts['chart-proy']=new Chart(document.getElementById('chart-proy'),{type:'line',data:{labels:proyLabels,datasets:[{label:'Proyección',data:[historico[historico.length-1],...proyData],borderColor:'#378ADD',borderDash:[6,4],backgroundColor:'rgba(55,138,221,0.06)',fill:true,tension:0.3,pointRadius:5,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>fmtK(ctx.raw)}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10},callback:v=>'Q'+(v/1000).toFixed(0)+'k'}}}}});
+}
+
+/* ── CRÍTICOS ── */
+function renderCriticos(s){
+  if(!s){document.getElementById('criticos-body').innerHTML='<div class="empty"><div class="empty-title">Sin datos</div></div>';return;}
+  const criticos=s.rows.filter(r=>r.dias>90).sort((a,b)=>b.importe-a.importe);
+  const totalCrit=criticos.reduce((a,r)=>a+r.importe,0);
+  const rows=criticos.map(r=>{const bi=BUCKETS.indexOf(bkt(r.dias));return `<tr>
+    <td style="font-weight:500;max-width:200px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:var(--blue)" onclick="drillCliente('${(r.codigo||r.nombre).replace(/'/g,"\\'")}')">${r.nombre}</td>
+    <td class="tr" style="color:var(--red);font-weight:500">${r.dias}d</td>
+    <td class="tr mono">${fmt(r.importe)}</td>
+    <td class="tr" style="color:var(--text3);font-size:11px">${r.vencimiento||'—'}</td>
+    <td>${r.doc||'—'}</td>
+    <td><span class="badge" style="background:${BCOLORS[bi]}22;color:${BCOLORS[bi]}">${BLABELS[bi]}</span></td>
+    <td><span class="badge badge-gray" style="font-size:9px">${r.serie||'—'}</span></td>
+  </tr>`;}).join('');
+  document.getElementById('criticos-body').innerHTML=`
+    <div class="metrics" style="grid-template-columns:repeat(3,1fr)">
+      <div class="metric metric-red"><div class="metric-label">Facturas críticas</div><div class="metric-value">${criticos.length}</div><div class="metric-sub">más de 90 días</div></div>
+      <div class="metric metric-red"><div class="metric-label">Monto en riesgo</div><div class="metric-value">${fmtK(totalCrit)}</div><div class="metric-sub">${s.totalCartera>0?(totalCrit/s.totalCartera*100).toFixed(1):0}% del total</div></div>
+      <div class="metric"><div class="metric-label">Clientes en mora</div><div class="metric-value">${new Set(criticos.map(r=>r.codigo||r.nombre)).size}</div></div>
+    </div>
+    <div class="card"><div class="card-title">Detalle — haz clic en el cliente para ver historial</div><div class="tw"><table><thead><tr><th>Cliente</th><th class="tr">Días</th><th class="tr">Saldo</th><th class="tr">Vencimiento</th><th>Doc.</th><th>Bucket</th><th>Serie</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+/* ── COMPARADOR ── */
+function renderComparador(){
+  if(semanas.length<2){document.getElementById('comparador-body').innerHTML='<div class="empty"><div class="empty-title">Carga al menos 2 semanas</div></div>';return;}
+  const selA=document.getElementById('comp-a');
+  const selB=document.getElementById('comp-b');
+  const opts=semanas.map((s,i)=>`<option value="${i}">${s.label}</option>`).join('');
+  selA.innerHTML=opts;selB.innerHTML=opts;
+  selA.selectedIndex=Math.max(0,semanas.length-2);
+  selB.selectedIndex=semanas.length-1;
+  const idxA=parseInt(selA.value),idxB=parseInt(selB.value);
+  if(idxA===idxB){document.getElementById('comparador-body').innerHTML='<div class="alert alert-warn">Selecciona dos semanas diferentes.</div>';return;}
+  const sA=semanas[idxA],sB=semanas[idxB];
+  const san=calcSaneamiento(idxA<idxB?sA:sB,idxA<idxB?sB:sA);
+  const diffTotal=sB.totalCartera-sA.totalCartera;
+  const metricRow=(label,vA,vB,mono=true)=>{const diff=vB-vA;const col=diff<=0?'var(--green)':'var(--red)';return `<tr><td style="color:var(--text2)">${label}</td><td class="tr ${mono?'mono':''}">${fmt(vA)}</td><td class="tr ${mono?'mono':''}">${fmt(vB)}</td><td class="tr" style="color:${col}">${diff<=0?'▼':'▲'} ${fmtK(Math.abs(diff))}</td></tr>`;};
+  const clienteRows=sB.clientes.sort((a,b)=>b.saldo-a.saldo).slice(0,20).map(c=>{
+    const prev=sA.clientes.find(x=>(x.codigo||x.nombre)===(c.codigo||c.nombre));
+    const diff=prev?c.saldo-prev.saldo:null;
+    const diffH=diff!==null?`<span style="color:${diff<=0?'var(--green)':'var(--red)'}">${diff<=0?'▼':'▲'} ${fmtK(Math.abs(diff))}</span>`:'<span style="color:var(--blue)">Nueva</span>';
+    return `<tr><td style="font-weight:500;cursor:pointer;color:var(--blue)" onclick="drillCliente('${(c.codigo||c.nombre).replace(/'/g,"\\'")}')">${c.nombre.split(' ').slice(0,3).join(' ')}</td><td class="tr mono" style="color:var(--text3)">${prev?fmtK(prev.saldo):'—'}</td><td class="tr mono">${fmtK(c.saldo)}</td><td class="tr">${diffH}</td></tr>`;
+  }).join('');
+  document.getElementById('comparador-body').innerHTML=`
+    <div class="metrics">
+      <div class="metric ${diffTotal<=0?'metric-green':'metric-red'}"><div class="metric-label">Variación total</div><div class="metric-value">${diffTotal<=0?'▼':'▲'} ${fmtK(Math.abs(diffTotal))}</div><div class="metric-sub">${diffTotal<=0?'cartera bajó':'cartera creció'}</div></div>
+      <div class="metric metric-green"><div class="metric-label">Recuperado</div><div class="metric-value">${fmtK(san.totalRecuperado+san.totalAbonado)}</div><div class="metric-sub">${san.pagadas.length} pago(s), ${san.abonadas.length} abono(s)</div></div>
+      <div class="metric"><div class="metric-label">Nuevas facturas</div><div class="metric-value">${san.nuevas.length}</div><div class="metric-sub">${fmtK(san.totalNuevas)}</div></div>
+      <div class="metric"><div class="metric-label">Clientes afectados</div><div class="metric-value">${san.clientes.length}</div></div>
+    </div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="comp-col"><div class="comp-col-title">${sA.label}</div>
+        ${BUCKETS.map((b,i)=>`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:${BCOLORS[i]}">${BLABELS[i]}</span><span class="mono">${fmtK(sA.agingMap[b].monto)}</span></div>`).join('')}
+      </div>
+      <div class="comp-col"><div class="comp-col-title">${sB.label}</div>
+        ${BUCKETS.map((b,i)=>{const diff=sB.agingMap[b].monto-sA.agingMap[b].monto;return`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:${BCOLORS[i]}">${BLABELS[i]}</span><span><span class="mono">${fmtK(sB.agingMap[b].monto)}</span> <span style="font-size:10px;color:${diff<=0?'var(--green)':'var(--red)'}">${diff<=0?'▼':'▲'}${fmtK(Math.abs(diff))}</span></span></div>`;}).join('')}
+      </div>
+    </div>
+    <div class="card"><div class="card-title">Variación por cliente</div><div class="tw"><table><thead><tr><th>Cliente</th><th class="tr">${sA.label}</th><th class="tr">${sB.label}</th><th class="tr">Cambio</th></tr></thead><tbody>${clienteRows}</tbody></table></div></div>`;
+}
+
+/* ── ALERTAS ── */
+function checkAlerts(s){
+  if(!s)return[];
+  const items=[];
+  const criticos=['91-120d','121-180d','+180d'].reduce((a,b)=>a+s.agingMap[b].monto,0);
+  const pctCrit=s.totalCartera>0?criticos/s.totalCartera*100:0;
+  if(pctCrit>alertConfig.pctCritico)items.push({tipo:'danger',msg:`Cartera crítica en <strong>${pctCrit.toFixed(1)}%</strong> — supera el umbral de ${alertConfig.pctCritico}%`});
+  s.clientes.forEach(c=>{if(c.maxDias>alertConfig.diasMora)items.push({tipo:'warn',msg:`<strong>${c.nombre}</strong> lleva ${c.maxDias} días en mora`});});
+  s.clientes.forEach(c=>{if(c.saldo>alertConfig.saldoCliente)items.push({tipo:'info',msg:`<strong>${c.nombre}</strong> — saldo ${fmtK(c.saldo)}`});});
+  return items;
+}
+
+function renderAlertBanner(items, extraHtml=''){
+  if(!items.length) return extraHtml;
+  const dangers=items.filter(a=>a.tipo==='danger');
+  const warns=items.filter(a=>a.tipo==='warn');
+  const infos=items.filter(a=>a.tipo==='info');
+  const partes=[];
+  if(dangers.length)partes.push(`<span style="color:var(--red)">&#9888; ${dangers.length} crítica${dangers.length>1?'s':''}</span>`);
+  if(warns.length)partes.push(`<span style="color:var(--amber)">&#9888; ${warns.length} en mora</span>`);
+  if(infos.length)partes.push(`<span style="color:var(--blue)">&#9432; ${infos.length} saldo alto</span>`);
+  const resumen=partes.join('<span style="color:var(--text3);margin:0 6px">·</span>');
+  const detalle=items.map(a=>`<div class="alert alert-${a.tipo==='danger'?'danger':a.tipo==='warn'?'warn':'info'}" style="margin-bottom:6px">${a.msg}</div>`).join('');
+  return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:14px;overflow:hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 14px;cursor:pointer;font-size:12px" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';this.querySelector('.al-arrow').style.transform=this.nextElementSibling.style.display==='none'?'rotate(0deg)':'rotate(180deg)'">
+      <span>${resumen} <span style="color:var(--text3);margin-left:6px">${items.length} alerta${items.length>1?'s':''} activa${items.length>1?'s':''}</span></span>
+      <span class="al-arrow" style="color:var(--text3);transition:transform .2s;font-size:10px">&#9660;</span>
+    </div>
+    <div style="display:none;padding:10px 14px;border-top:1px solid var(--border)">${detalle}</div>
+  </div>`+extraHtml;
+}
+
+function renderAlertas(s){
+  const items=s?checkAlerts(s):[];
+  const bannerHTML=items.length?renderAlertBanner(items):'<div class="alert alert-success">&#10003; Todo dentro de los umbrales configurados.</div>';
+  document.getElementById('alertas-body').innerHTML=`
+    <div class="card"><div class="card-title">Configuración de umbrales</div>
+      <div class="alert-config" style="margin-bottom:8px"><div class="alert-config-row"><label>Días máximos de mora</label><input type="number" id="al-dias" value="${alertConfig.diasMora}" min="1"><span style="font-size:11px;color:var(--text3)">días antes de alertar</span></div></div>
+      <div class="alert-config" style="margin-bottom:8px"><div class="alert-config-row"><label>% máximo de cartera crítica</label><input type="number" id="al-pct" value="${alertConfig.pctCritico}" min="1" max="100"><span style="font-size:11px;color:var(--text3)">% del total en +90d</span></div></div>
+      <div class="alert-config" style="margin-bottom:12px"><div class="alert-config-row"><label>Saldo máximo por cliente (Q)</label><input type="number" id="al-saldo" value="${alertConfig.saldoCliente}" min="0"><span style="font-size:11px;color:var(--text3)">alerta si supera este monto</span></div></div>
+      <button class="btn btn-green" onclick="guardarAlertas()">Guardar configuración</button>
+    </div>
+    <div class="sec-hdr"><span class="sec-title">Alertas activas — semana actual</span></div>
+    ${bannerHTML}`;
+}
+
+function guardarAlertas(){
+  alertConfig.diasMora=parseInt(document.getElementById('al-dias').value)||90;
+  alertConfig.pctCritico=parseInt(document.getElementById('al-pct').value)||20;
+  alertConfig.saldoCliente=parseFloat(document.getElementById('al-saldo').value)||100000;
+  persistAlerts();
+  renderAlertas(semanas.length?semanas[semanas.length-1]:null);
+}
+
+/* ── HISTORIAL ── */
+function renderHistorial(){
+  if(!semanas.length){document.getElementById('historial-body').innerHTML='<div class="empty"><div class="empty-title">Sin semanas</div></div>';return;}
+  document.getElementById('historial-body').innerHTML=[...semanas].reverse().map((s,i)=>`
+    <div class="week-item">
+      <div><div style="font-size:13px;font-weight:500">${s.label}</div><div style="font-size:11px;color:var(--text3);margin-top:2px">${s.fecha} · ${s.facturas} facturas · ${s.clientesCount} clientes · ${s.series.join(', ')||'N/A'}</div></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:500">${fmtK(s.totalCartera)}</div>
+        <button class="btn btn-sm" style="border-color:var(--red);color:var(--red)" onclick="deleteSemana(${semanas.length-1-i})">Eliminar</button>
+      </div>
+    </div>`).join('');
+  const selA=document.getElementById('comp-a'),selB=document.getElementById('comp-b');
+  if(selA){const opts=semanas.map((s,i)=>`<option value="${i}">${s.label}</option>`).join('');selA.innerHTML=opts;selB.innerHTML=opts;selA.selectedIndex=Math.max(0,semanas.length-2);selB.selectedIndex=semanas.length-1;}
+}
+
+function deleteSemana(idx){if(!confirm('¿Eliminar esta semana?'))return;semanas.splice(idx,1);persist();updateHeader();renderTab(activeTab);}
+function clearAll(){if(!confirm('¿Borrar todo el historial?'))return;semanas=[];persist();updateHeader();renderTab(activeTab);}
+
+updateHeader();
+if(semanas.length)renderTab('resumen');
+
+/* ── MODO PÚBLICO ── */
+const PUBLIC_MODE = window.location.protocol !== 'file:' && !window.location.hostname.includes('localhost');
+
+if(PUBLIC_MODE){
+  // Ocultar todos los controles de edición
+  document.querySelectorAll('#backup-input,#file-input').forEach(el=>el.closest('label').style.display='none');
+  document.getElementById('tab-historial') && (document.getElementById('tab-historial').style.display='none');
+  document.querySelectorAll('.nav-item').forEach(el=>{ if(el.textContent.trim()==='Historial') el.style.display='none'; });
+  // Cargar data.json del mismo repositorio
+  fetch('./data.json')
+    .then(r=>{ if(!r.ok) throw new Error('Sin datos'); return r.json(); })
+    .then(d=>{ if(d.semanas&&Array.isArray(d.semanas)){ semanas=d.semanas; semanas.sort((a,b)=>a.fecha.localeCompare(b.fecha)); updateHeader(); renderTab('resumen'); } })
+    .catch(()=>{ document.getElementById('resumen-body').innerHTML='<div class="empty"><div class="empty-title">Sin datos disponibles</div><div class="empty-sub">El administrador aún no ha publicado datos.</div></div>'; });
+  // Banner modo lectura
+  const banner=document.createElement('div');
+  banner.style.cssText='background:#e3f0f8;color:#1a4e6b;font-size:11px;text-align:center;padding:5px;border-bottom:1px solid #b5d4f4;';
+  banner.textContent='Modo lectura — solo visualización';
+  document.querySelector('.main').prepend(banner);
+}
+</script>
+</body>
+</html>
